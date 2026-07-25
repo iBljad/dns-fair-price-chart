@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Стенд: график в модалке поверх каталога</title>
+  <style>
+    body { font: 14px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; margin: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 900px; }
+    .tile { border: 1px solid #eee; border-radius: 10px; padding: 10px; font-size: 12px; }
+    .tile svg { width: 16px; height: 16px; vertical-align: -3px; }
+    .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex;
+                align-items: center; justify-content: center; }
+    .modal { width: 460px; background: #fff; border-radius: 12px; padding: 18px; }
+    .modal h3 { margin: 0 0 2px; font-size: 16px; }
+    .range { color: #888; font-size: 13px; margin-bottom: 10px; }
+    .chart-host svg { display: block; width: 100%; height: 110px; }
+    button { font: inherit; padding: 6px 12px; }
+    #verdict { margin-top: 16px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre; }
+  </style>
+</head>
+<body>
+  <h2>Стенд: каталог, график открывается в модалке</h2>
+  <p>Путь страницы — не <code>/product/</code>, вокруг сотня svg-иконок,
+     модалка появляется через 1.2 с после клика.</p>
+  <button id="open">Показать историю цены</button>
+
+  <div class="grid" id="grid"></div>
+  <div id="modal-root"></div>
+  <div id="verdict"></div>
+
+  <script type="application/ld+json">
+  {"@type":"Product","name":"Видеокарта Palit GeForce RTX 5070 Ti","offers":{"@type":"Offer","price":"104999","priceCurrency":"RUB"}}
+  </script>
+
+  <script>
+    // шум каталога: карточки с иконками, чтобы проверить отсев мелких svg
+    const icon = '<svg viewBox="0 0 16 16"><path d="M2 8 L6 12 L14 3" fill="none" stroke="#888" stroke-width="2"/></svg>';
+    document.getElementById('grid').innerHTML =
+      Array.from({ length: 60 }, (_, i) => `<div class="tile">${icon} Товар №${i + 1}<br>от 1 000 ₽</div>`).join('');
+
+    const PRICES = [
+      104999, 104999, 104500, 104999, 103800, 104200, 104999, 104100,
+      103500, 102900, 101800, 99500, 96200, 92400, 89100, 87200,
+      86226, 86900, 90300, 95700, 99800, 102400, 104300, 104999
+    ];
+    window.__EXPECTED__ = PRICES;
+    const MIN = Math.min(...PRICES), MAX = Math.max(...PRICES);
+    const W = 440, H = 110, TOP = 8, BOTTOM = 22, SCALE_MAX = 120000;
+    const plotH = H - TOP - BOTTOM, BASE = TOP + plotH;
+    const x = i => (i / (PRICES.length - 1)) * W;
+    const y = p => TOP + (1 - p / SCALE_MAX) * plotH;
+    const line = PRICES.map((p, i) => `L${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
+
+    document.getElementById('open').addEventListener('click', () => {
+      document.getElementById('verdict').textContent = 'Модалка откроется через 1.2 с…';
+      setTimeout(() => {
+        document.getElementById('modal-root').innerHTML = `
+          <div class="backdrop">
+            <div class="modal">
+              <h3>Видеокарта Palit GeForce RTX 5070 Ti GamingPro-S</h3>
+              <div style="margin:10px 0">Стоимость товара: <b>104 999 ₽</b></div>
+              <h3>История цены</h3>
+              <div class="range">от ${MIN.toLocaleString('ru-RU')} ₽ до ${MAX.toLocaleString('ru-RU')} ₽</div>
+              <div class="chart-host">
+                <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+                  <path d="M0,${BASE} ${line} L${W},${BASE} Z" fill="rgba(245,166,35,.18)" stroke="#f5a623" stroke-width="2"/>
+                </svg>
+              </div>
+            </div>
+          </div>`;
+      }, 1200);
+    });
+  </script>
+  <script>
+    const s = document.createElement('script');
+    s.src = '../src/main.js?v=' + Date.now();
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Стенд: график нарисован заливкой (area)</title>
+  <style>
+    body { font: 14px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; margin: 24px; }
+    .card { width: 460px; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px; }
+    .card h3 { margin: 0 0 4px; font-size: 16px; }
+    .range { color: #888; font-size: 13px; margin-bottom: 10px; }
+    .chart-host svg { display: block; width: 100%; height: 110px; }
+    #verdict { margin-top: 20px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre; }
+  </style>
+</head>
+<body>
+  <h2>Стенд: DNS рисует график заливкой</h2>
+  <p>Путь замыкается на базовую линию, поэтому наивная калибровка по крайним точкам
+     принимает низ заливки за минимальную цену. Текущая цена — максимум ряда.</p>
+
+  <!-- текущая цена, как её отдаёт DNS в микроданных -->
+  <script type="application/ld+json">
+  {"@type":"Product","name":"Видеокарта Palit GeForce RTX 5070 Ti","offers":{"@type":"Offer","price":"104999","priceCurrency":"RUB"}}
+  </script>
+
+  <div class="card" id="widget">
+    <h3>История цены</h3>
+    <div class="range" id="range"></div>
+    <div class="chart-host" id="host"></div>
+  </div>
+
+  <div id="verdict"></div>
+
+  <script>
+    // Реальный профиль: цена держалась около 104 999, просела к июню до 86 226 и вернулась.
+    const PRICES = [
+      104999, 104999, 104500, 104999, 103800, 104200, 104999, 104100,
+      103500, 102900, 101800, 99500, 96200, 92400, 89100, 87200,
+      86226, 86900, 90300, 95700, 99800, 102400, 104300, 104999
+    ];
+    const START = new Date(2026, 1, 2);
+    const MIN = Math.min(...PRICES), MAX = Math.max(...PRICES);
+    window.__EXPECTED__ = PRICES;
+
+    document.getElementById('range').textContent =
+      `от ${MIN.toLocaleString('ru-RU')} ₽ до ${MAX.toLocaleString('ru-RU')} ₽`;
+
+    const W = 440, H = 110, TOP = 8, BOTTOM = 22, SCALE_MAX = 120000;
+    const plotH = H - TOP - BOTTOM;
+    const BASE = TOP + plotH;                 // низ области = цена 0
+    const x = i => (i / (PRICES.length - 1)) * W;
+    const y = p => TOP + (1 - p / SCALE_MAX) * plotH;
+
+    const line = PRICES.map((p, i) => `L${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
+    const months = [];
+    let prevMonth = -1;
+    PRICES.forEach((_, i) => {
+      const d = new Date(START.getTime() + i * 7 * 864e5);
+      if (d.getMonth() !== prevMonth) {
+        prevMonth = d.getMonth();
+        months.push({ x: x(i), text: ['янв','февр','март','апр','май','июнь','июль','авг','сент','окт','нояб','дек'][d.getMonth()] });
+      }
+    });
+
+    // единственная фигура: заливка с обводкой, замкнутая на базовую линию
+    document.getElementById('host').innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <path d="M0,${BASE} ${line} L${W},${BASE} Z" fill="rgba(245,166,35,.18)" stroke="#f5a623" stroke-width="2"/>
+        ${months.map(m => `<text x="${m.x.toFixed(1)}" y="${H - 6}" font-size="10" fill="#aaa" text-anchor="middle">${m.text}</text>`).join('')}
+      </svg>`;
+
+    document.getElementById('verdict').textContent =
+      `Эталон: последняя точка ${PRICES[PRICES.length-1].toLocaleString('ru-RU')} ₽ (= текущая цена),\n` +
+      `минимум ${MIN.toLocaleString('ru-RU')} ₽ приходится на 17-ю точку (начало июня).`;
+  </script>
+  <script>
+    const s = document.createElement('script');
+    s.src = '../src/main.js?v=' + Date.now();
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>

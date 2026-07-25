@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Стенд: имитация блока «История цены» DNS</title>
+  <style>
+    body { font: 14px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; margin: 24px; color: #222; }
+    .card { width: 420px; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .card h3 { margin: 0 0 4px; font-size: 16px; }
+    .card .range { color: #888; font-size: 13px; margin-bottom: 10px; }
+    .chart-host svg { display: block; width: 100%; height: 110px; }
+    #expected { margin-top: 24px; font-family: ui-monospace, monospace; white-space: pre; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h2>Стенд расширения «DNS: честный график цены»</h2>
+  <p>Ниже — имитация штатного виджета DNS: ось Y от нуля, поэтому линия почти прямая.</p>
+
+  <div class="card" id="widget">
+    <h3>История цены</h3>
+    <div class="range" id="range"></div>
+    <div class="chart-host" id="host"></div>
+  </div>
+
+  <div id="expected"></div>
+
+  <script>
+    // Ряд, приближенный к реальному: 24 недельные точки, февраль–июль.
+    const PRICES = [
+      104999, 103500, 101200, 99900, 98400, 97600, 96900, 95200,
+      94100, 93800, 92500, 91700, 90900, 90100, 89400, 88800,
+      88200, 87600, 87100, 86600, 86226, 86900, 87400, 88100
+    ];
+    const START = new Date(2026, 1, 2); // 2 февраля 2026, шаг — неделя
+    const MIN = Math.min(...PRICES), MAX = Math.max(...PRICES);
+
+    document.getElementById('range').textContent =
+      `от ${MIN.toLocaleString('ru-RU')} ₽ до ${MAX.toLocaleString('ru-RU')} ₽`;
+
+    // Штатная отрисовка DNS: шкала начинается с нуля.
+    const W = 400, H = 110, TOP = 8, BOTTOM = 22;
+    const SCALE_MAX = 120000; // верх шкалы; низ — 0
+    const plotH = H - TOP - BOTTOM;
+    const x = i => (i / (PRICES.length - 1)) * W;
+    const y = p => TOP + (1 - p / SCALE_MAX) * plotH;
+
+    const line = PRICES.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
+    const months = [];
+    let prevMonth = -1;
+    PRICES.forEach((_, i) => {
+      const d = new Date(START.getTime() + i * 7 * 864e5);
+      if (d.getMonth() !== prevMonth) {
+        prevMonth = d.getMonth();
+        months.push({ x: x(i), text: ['янв','февр','март','апр','май','июнь','июль','авг','сент','окт','нояб','дек'][d.getMonth()] });
+      }
+    });
+
+    document.getElementById('host').innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <path d="${line}" fill="none" stroke="#f5a623" stroke-width="2"/>
+        ${months.map(m => `<text x="${m.x.toFixed(1)}" y="${H - 6}" font-size="10" fill="#aaa" text-anchor="middle">${m.text}</text>`).join('')}
+      </svg>`;
+
+    // Эталон для сверки: что расширение должно восстановить из геометрии.
+    document.getElementById('expected').textContent =
+      'Эталон (истинные значения ряда):\n' +
+      `  точек: ${PRICES.length}\n` +
+      `  min: ${MIN.toLocaleString('ru-RU')} ₽\n` +
+      `  max: ${MAX.toLocaleString('ru-RU')} ₽\n` +
+      `  размах: ${(((MAX - MIN) / MIN) * 100).toFixed(1)}%\n` +
+      `  ряд: ${PRICES.join(', ')}`;
+    window.__EXPECTED__ = PRICES;
+  </script>
+  <script>
+    // грузим с меткой времени, чтобы стенд не подхватывал закешированную версию
+    const s = document.createElement('script');
+    s.src = '../src/main.js?v=' + Date.now();
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>

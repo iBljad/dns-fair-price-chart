@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "DNS: честный график цены",
+  "version": "1.2.0",
+  "description": "Перерисовывает график истории цены на dns-shop.ru так, чтобы ось Y начиналась с минимальной цены, а не с нуля.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.dns-shop.ru/*",
+        "https://dns-shop.ru/*"
+      ],
+      "js": ["src/main.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    }
+  ]
+}
